@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>POD Tracker — Rapid Fleet (Standalone)</title>
+<style>
+:root{
+  --bg:#eef3f8; --ink:#1f2733; --muted:#6b7688; --line:#e6e9ef;
+  --brand:#1f6feb; --brand-d:#1a5fd0; --ok:#1a8f4e; --okbg:#e7f6ee; --warn:#b7791f; --warnbg:#fdf3e0;
+  --danger:#c23934; --shadow:0 1px 2px rgba(16,24,40,.04),0 2px 8px rgba(16,24,40,.05);
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--ink);font-size:14px}
+button{font-family:inherit;cursor:pointer}
+input,select,textarea{font-family:inherit;font-size:14px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 3px rgba(31,111,235,.12)}
+.btn{background:var(--brand);color:#fff;border:none;padding:8px 14px;border-radius:8px;font-weight:600}
+.btn:hover{background:var(--brand-d)}
+.btn.sec{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.btn.sec:hover{background:#f7f9fc}
+.btn.ok{background:var(--ok)} .btn.danger{background:var(--danger)}
+.btn.sm{padding:5px 10px;font-size:13px}
+.hide{display:none!important}
+#login{min-height:82vh;display:flex;align-items:center;justify-content:center;background:linear-gradient(135deg,#eef3fb,#f7f9fc)}
+.login-card{background:#fff;padding:34px;border-radius:14px;box-shadow:0 10px 40px rgba(16,24,40,.12);width:340px;border:1px solid var(--line)}
+.login-card h2{margin:0 0 4px;color:var(--brand)}
+.login-card label{display:block;font-size:12px;color:var(--muted);font-weight:600;margin:12px 0 5px}
+.login-card input{width:100%}
+header{background:#fff;border-bottom:1px solid var(--line);padding:9px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;box-shadow:0 1px 3px rgba(16,24,40,.05);position:sticky;top:0;z-index:20}
+.logo{font-weight:700;font-size:16px;color:var(--brand);white-space:nowrap}
+.logo small{color:var(--muted);font-weight:500;font-size:11px}
+nav{display:flex;gap:2px;flex:1;flex-wrap:wrap}
+.tab{padding:6px 10px;border-radius:8px;color:var(--muted);font-weight:600;background:none;border:none;font-size:13px;white-space:nowrap}
+.tab:hover{background:#f2f5fa;color:var(--ink)}
+.tab.active{background:#eaf1fe;color:var(--brand)}
+main{padding:22px;max-width:1400px;margin:0 auto}
+h2.section{font-size:14px;margin:20px 0 10px;font-weight:600}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px}
+.stat{position:relative;overflow:hidden;color:#fff;border-radius:18px;padding:18px 20px;min-height:118px;display:flex;flex-direction:column;justify-content:flex-end;box-shadow:0 10px 24px rgba(16,24,40,.14);transition:transform .2s,box-shadow .2s;cursor:pointer}
+.stat:hover{transform:translateY(-6px);box-shadow:0 20px 40px rgba(16,24,40,.22)}
+.stat::after{content:"";position:absolute;top:-40px;right:-40px;width:120px;height:120px;border-radius:50%;background:rgba(255,255,255,.13)}
+.stat .ic{position:absolute;top:15px;right:17px;font-size:29px;opacity:.9}
+.stat .n{font-size:40px;font-weight:800;line-height:1;letter-spacing:-1.2px}
+.stat .l{font-size:13.5px;font-weight:600;margin-top:5px;color:rgba(255,255,255,.94)}
+.stat .spark{margin-top:12px;height:5px;border-radius:5px;background:rgba(255,255,255,.28);overflow:hidden}
+.stat .spark>i{display:block;height:100%;border-radius:5px;background:rgba(255,255,255,.95)}
+.g-blue{background:linear-gradient(135deg,#3b8bff,#1153c9)}
+.g-amber{background:linear-gradient(135deg,#f9b23c,#e0791a)}
+.g-violet{background:linear-gradient(135deg,#9484fc,#5b46d6)}
+.g-green{background:linear-gradient(135deg,#2fce74,#12833b)}
+.g-teal{background:linear-gradient(135deg,#2ad3c8,#0f8ba0)}
+.g-red{background:linear-gradient(135deg,#fb7169,#d23a34)}
+.g-slate{background:linear-gradient(135deg,#7688a0,#3b4657)}
+.g-pink{background:linear-gradient(135deg,#f77bbb,#db2f86)}
+.panel{background:#fff;border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);margin-top:20px;overflow:hidden}
+.panel-h{padding:14px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.panel-h h3{font-size:15px;margin:0;flex:1}
+.pad{padding:18px}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px;max-width:760px}
+@media(max-width:700px){.grid2{grid-template-columns:1fr}}
+.field label{display:block;font-size:12px;color:var(--muted);font-weight:600;margin-bottom:4px}
+.field input,.field select,.field textarea{width:100%}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th,td{padding:10px 12px;text-align:left;border-bottom:1px solid #eef1f5;white-space:nowrap}
+th{background:#f7f8fb;color:var(--muted);font-weight:600;font-size:11px;text-transform:uppercase;letter-spacing:.4px}
+tbody tr:nth-child(even){background:#fbfcfe}
+tbody tr:hover{background:#eff5ff}
+.twrap{overflow:auto;max-height:calc(100vh - 300px)}
+.badge{padding:2px 9px;border-radius:20px;font-size:11.5px;font-weight:700;display:inline-block}
+.b-pending{background:var(--warnbg);color:var(--warn)}
+.b-verified{background:#efeaff;color:#5b46d6}
+.b-received{background:var(--okbg);color:var(--ok)}
+.b-none{background:#eef2f7;color:var(--muted)}
+.muted{color:var(--muted)} .right{text-align:right}
+.empty{padding:40px;text-align:center;color:var(--muted)}
+.chart-row{display:grid;grid-template-columns:230px 1fr;gap:22px;align-items:center;padding:20px}
+@media(max-width:820px){.chart-row{grid-template-columns:1fr}}
+.donut-wrap{display:flex;flex-direction:column;align-items:center;gap:10px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;justify-content:center;font-size:12px;color:var(--muted);font-weight:600}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:middle}
+.barrow{display:grid;grid-template-columns:120px 1fr 54px;gap:12px;align-items:center;margin-bottom:12px}
+.bartrack{display:flex;height:17px;background:#eef1f6;border-radius:9px;overflow:hidden}
+.bar{height:100%}
+.bar.b-ok{background:linear-gradient(90deg,#2fce74,#12833b)}
+.bar.b-pend{background:linear-gradient(90deg,#f9b23c,#e0791a)}
+.barval{font-size:12px;font-weight:700;text-align:right}
+.pill{background:#eef2f8;border:1px solid #e2e8f2;padding:3px 9px;border-radius:20px;font-size:12px;font-weight:600}
+.chipline{border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;background:#fafbfd}
+.x{background:none;border:none;font-size:18px;color:var(--muted);line-height:1;cursor:pointer}
+.dz{border:2px dashed var(--line);border-radius:12px;padding:28px;text-align:center;color:var(--muted);cursor:pointer}
+.dz.drag{border-color:var(--brand);background:#f5f9ff}
+.toast{position:fixed;bottom:24px;right:24px;background:#1f2733;color:#fff;padding:12px 18px;border-radius:9px;box-shadow:var(--shadow);z-index:100;font-size:13px;opacity:0;transform:translateY(10px);transition:.2s}
+.toast.show{opacity:1;transform:none} .toast.err{background:var(--danger)}
+.secbar{background:var(--warnbg);color:var(--warn);border-bottom:1px solid #f0d9a8;padding:9px 20px;font-size:13px;font-weight:600}
+</style>
+</head>
+<body>
+<div id="login">
+  <div class="login-card">
+    <h2>POD Tracker</h2>
+    <p class="muted" style="margin:0 0 8px;font-size:13px">Rapid Fleet — please sign in</p>
+    <label>Username</label><input id="lu" autocomplete="username" autofocus>
+    <label>Password</label><input id="lp" type="password" autocomplete="current-password">
+    <button class="btn" id="lbtn" style="width:100%;margin-top:18px">Sign in</button>
+    <div id="lerr" style="color:var(--danger);font-size:13px;margin-top:10px;min-height:16px"></div>
+    <div class="muted" style="font-size:11px;margin-top:10px">Default login: <b>admin</b> / <b>admin</b> (change it after signing in)</div>
+  </div>
+</div>
+<div id="app" class="hide">
+<header>
+  <div class="logo">POD&nbsp;Tracker <small>Rapid Fleet · Standalone</small></div>
+  <nav id="nav"></nav>
+  <button class="btn sec sm" id="btnClear">🗑 Clear Data</button>
+  <button class="btn sec sm" id="btnPw">🔑 Password</button>
+  <button class="btn sec sm" id="btnLogout">Logout</button>
+</header>
+<div class="secbar">ℹ Single-file version — data is saved in this browser on this PC only (not shared). Use Backup → Export to keep a copy.</div>
+<main id="view"></main>
+</div>
+<div class="toast" id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+"use strict";
+/* ============ storage ============ */
+const KEY='podtracker_standalone_v2';
+function load(){ try{ const d=JSON.parse(localStorage.getItem(KEY)); return d&&d.pods?d:{pods:[],trips:[],seq:0}; }catch{ return {pods:[],trips:[],seq:0}; } }
+function save(){ localStorage.setItem(KEY, JSON.stringify(DB)); }
+let DB=load();
+
+/* ============ helpers ============ */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const todayISO=()=>{ const d=new Date(); const p=n=>String(n).padStart(2,'0'); return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}`; };
+const fmtD=s=>{ const m=String(s||'').match(/^(\d{4})-(\d{2})-(\d{2})/); return m?`${m[3]}-${m[2]}-${m[1]}`:(s||''); };
+let TOAST_T;
+function toast(msg,err){ const t=$('#toast'); t.textContent=msg; t.className='toast show'+(err?' err':''); clearTimeout(TOAST_T); TOAST_T=setTimeout(()=>t.className='toast',2800); }
+const tripByLR=lr=>DB.trips.find(t=>t.lr_no===lr);
+const podByLR=lr=>DB.pods.find(p=>p.lr_no===lr);
+const pendDays=p=>(p.status==='pending'&&p.created_at)?Math.floor((Date.now()-Date.parse(p.created_at))/86400000):0;
+function animateCounts(root){ root.querySelectorAll('.n[data-count]').forEach(el=>{ const target=+el.dataset.count||0,dur=700,t0=performance.now(); const tick=t=>{const q=Math.min(1,(t-t0)/dur);el.textContent=Math.round(target*(1-Math.pow(1-q,3)));if(q<1)requestAnimationFrame(tick);}; requestAnimationFrame(tick); setTimeout(()=>{el.textContent=target;},dur+80); }); }
+function tripDone(t){ return !!(t.ack_no || String(t.trip_status||'').toLowerCase().includes('received')); }
+function counts(){
+  const c={collect:DB.pods.length,pending:0,verify:0,received:0,manual:0};
+  for(const p of DB.pods){ if(p.status==='pending')c.pending++; else if(p.status==='verified')c.verify++; else if(p.status==='received')c.received++; if(!tripByLR(p.lr_no))c.manual++; }
+  c.totalTrips=DB.trips.length;
+  c.digitify=DB.trips.filter(tripDone).length;
+  c.waiting=DB.trips.filter(t=>!tripDone(t) && !DB.pods.some(p=>p.lr_no===t.lr_no)).length;
+  c.followup=DB.pods.filter(p=>pendDays(p)>=2).length;
+  return c;
+}
+
+/* ============ nav ============ */
+const TABS=[['dash','📊 Dashboard'],['entry','📥 POD Entry'],['upload','📤 Upload Trips'],['trips','🚚 Trips'],['pending','🟡 Pending PODs'],['approved','🟢 Approved PODs'],['dockets','📁 Dockets'],['backup','💾 Backup']];
+let CUR='dash', LIST_FILTER='';
+function renderNav(){ $('#nav').innerHTML=TABS.map(([k,l])=>`<button class="tab ${CUR===k?'active':''}" data-t="${k}">${l}</button>`).join(''); $('#nav').querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{CUR=b.dataset.t;renderNav();route();}); }
+function go(tab,filter){ CUR=tab; LIST_FILTER=filter||''; renderNav(); route(); }
+function route(){ ({dash:viewDash,entry:viewEntry,upload:viewUpload,trips:viewTrips,pending:viewPending,approved:viewApproved,dockets:viewDockets,backup:viewBackup}[CUR]||viewDash)(); }
+
+/* ============ dashboard ============ */
+function viewDash(){
+  const c=counts();
+  const done=c.verify+c.received, total=c.collect, pct=total?Math.round(done/total*100):0;
+  const stat=(n,l,cls,ic,go,max)=>{ const w=max?Math.round(n/max*100):0; return `<div class="stat ${cls}" data-go="${go||''}"><span class="ic">${ic}</span><div class="n" data-count="${n}">0</div><div class="l">${l}</div><div class="spark"><i style="width:${w}%"></i></div></div>`; };
+  const m1=Math.max(1,c.collect,c.pending,c.verify,c.received), m2=Math.max(1,c.totalTrips,c.waiting,c.digitify,c.manual);
+  const r=52,circ=2*Math.PI*r,dash=circ*pct/100;
+  $('#view').innerHTML=`
+   ${(DB.pods.length===0&&DB.trips.length===0)?`<div class="panel" style="margin-top:0;border:2px solid #cfe0fb"><div class="pad"><h3 style="margin:0 0 6px">👋 Welcome — let's get started</h3><div class="muted" style="margin-bottom:12px">Step 1 — click <b>📥 POD Entry</b> to log the PODs you received.<br>Step 2 — upload your Digitify Excel in <b>📤 Upload Trips</b>; matching PODs turn <b>Received</b>.</div><button class="btn ok" id="d_start">📥 Enter my first POD</button></div></div>`:''}
+   ${c.followup?`<div class="panel" style="margin-top:0;background:var(--warnbg);border-color:#f0d9a8"><div class="pad" style="padding:12px 18px;display:flex;align-items:center;gap:12px;color:var(--warn);font-weight:600">⚠ ${c.followup} POD(s) pending more than 2 days — chase these up.<button class="btn sm" id="d_followup" style="background:var(--warn);margin-left:auto">Review now</button></div></div>`:''}
+   <div class="panel"><div class="panel-h">
+     <h3>📊 Dashboard</h3><span class="muted">Welcome, Administrator</span>
+     <button class="btn ok sm" id="d_manual">📥 Manual POD Entry</button>
+     <button class="btn sec sm" id="d_xls">⬇ Excel</button>
+     <button class="btn sec sm" id="d_pdf">⬇ PDF (print)</button>
+   </div></div>
+   <h2 class="section">POD Workflow</h2>
+   <div class="cards">
+     ${stat(c.collect,'POD Collect','g-blue','📥','trips',m1)}
+     ${stat(c.pending,'POD Pending','g-amber','⏳','pending',m1)}
+     ${stat(c.verify,'POD Verify','g-violet','✔️','approved',m1)}
+     ${stat(c.received,'POD Received','g-green','✅','approved',m1)}
+   </div>
+   <h2 class="section">From the Excel</h2>
+   <div class="cards">
+     ${stat(c.totalTrips,'Total Trips (Excel)','g-teal','🚚','trips',m2)}
+     ${stat(c.waiting,'Waiting for POD','g-red','🕒','trips',m2)}
+     ${stat(c.digitify,'Digitify Completed','g-slate','🔗','trips',m2)}
+     ${stat(c.manual,'Manual PODs','g-pink','✋','trips',m2)}
+   </div>
+   <div class="panel"><div class="panel-h"><h3>📈 Acknowledgement progress</h3></div>
+     <div class="chart-row">
+       <div class="donut-wrap">
+         <svg viewBox="0 0 140 140" width="150" height="150">
+           <defs><linearGradient id="gok" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#34d17a"/><stop offset="1" stop-color="#12833b"/></linearGradient></defs>
+           <circle cx="70" cy="70" r="${r}" fill="none" stroke="#e9edf3" stroke-width="15"/>
+           <circle cx="70" cy="70" r="${r}" fill="none" stroke="url(#gok)" stroke-width="15" stroke-linecap="round" transform="rotate(-90 70 70)" stroke-dasharray="${dash.toFixed(1)} ${circ.toFixed(1)}"/>
+           <text x="70" y="66" text-anchor="middle" font-size="27" font-weight="800" fill="#1f2733">${pct}%</text>
+           <text x="70" y="87" text-anchor="middle" font-size="11" fill="#6b7688">done</text>
+         </svg>
+         <div class="legend"><span><i style="background:#12833b"></i>Done ${done}</span><span><i style="background:#e0791a"></i>Pending ${c.pending}</span></div>
+       </div>
+       <div>
+         <div class="muted" style="margin-bottom:12px;font-weight:600">Breakdown by stage</div>
+         ${barRow('Received',c.received,m1)}${barRow('Verified',c.verify,m1)}${barRow('Pending',c.pending,m1,true)}
+       </div>
+     </div></div>`;
+  $('#view').querySelectorAll('[data-go]').forEach(el=>el.onclick=()=>{ if(el.dataset.go) go(el.dataset.go, el.dataset.go==='pending'?'pending':''); });
+  $('#d_manual').onclick=()=>go('entry');
+  $('#d_xls').onclick=exportPodsCSV;
+  $('#d_pdf').onclick=()=>window.print();
+  if($('#d_start'))$('#d_start').onclick=()=>go('entry');
+  if($('#d_followup'))$('#d_followup').onclick=()=>go('pending','pending');
+  animateCounts($('#view'));
+}
+function barRow(label,val,max,pend){ const w=Math.round(val/max*100); return `<div class="barrow"><div style="font-size:12.5px;font-weight:600">${label}</div><div class="bartrack"><span class="bar ${pend?'b-pend':'b-ok'}" style="width:${w}%"></span></div><div class="barval">${val}</div></div>`; }
+
+/* ============ POD entry ============ */
+let ENTRY=[];
+function viewEntry(){
+  ENTRY=[];
+  $('#view').innerHTML=`
+   <div class="panel"><div class="panel-h"><h3>New POD Collection</h3></div><div class="pad">
+     <div class="grid2">
+       <div class="field"><label>Docket / Courier No *</label><input id="e_docket" autofocus></div>
+       <div class="field"><label>Collection Date *</label><input id="e_date" type="date"></div>
+       <div class="field"><label>Received From (person / branch)</label><input id="e_from"></div>
+       <div class="field"><label>Courier Company</label><input id="e_courier"></div>
+     </div>
+     <h2 class="section">LRs in this docket <span class="pill" id="e_count">0 added</span></h2>
+     <div class="toolbar" style="margin-bottom:12px">
+       <input id="e_lr" placeholder="Type an LR number and press Enter" style="min-width:280px">
+       <button class="btn sec sm" id="e_add">+ Add</button>
+       <button class="btn sec sm" id="e_paste">📋 Paste list</button>
+     </div>
+     <div id="e_pastewrap" class="hide" style="margin-bottom:12px;max-width:520px">
+       <textarea id="e_pastebox" rows="4" placeholder="Paste LR numbers — one per line / comma / space" style="width:100%"></textarea>
+       <div style="margin-top:6px"><button class="btn sm" id="e_pasteadd">Add all</button> <button class="btn sec sm" id="e_pastecancel">Cancel</button></div>
+     </div>
+     <div id="e_items"></div>
+     <div style="margin-top:16px"><button class="btn ok" id="e_save" disabled>✓ Save Collection</button></div>
+   </div></div>`;
+  $('#e_date').value=todayISO();
+  const addLR=lr=>{ lr=String(lr||'').trim(); if(!lr)return; if(ENTRY.includes(lr)){toast('LR already added',true);return;} if(podByLR(lr)){toast('LR '+lr+' already has a POD',true);return;} ENTRY.push(lr); renderItems(); };
+  const renderItems=()=>{
+    $('#e_count').textContent=ENTRY.length+' added';
+    $('#e_save').disabled=!ENTRY.length;
+    $('#e_items').innerHTML=ENTRY.length?ENTRY.map((lr,i)=>{const t=tripByLR(lr);return `<div class="chipline"><span><b>${esc(lr)}</b>${t?` <span class="muted">· ${esc(t.customer||'')} ${esc(t.truck_no||'')}</span>`:' <span class="badge b-none">new</span>'}</span><button class="x" data-del="${i}">×</button></div>`;}).join(''):'<div class="empty">No LRs added yet — type an LR above or paste a list.</div>';
+    $('#e_items').querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{ENTRY.splice(+b.dataset.del,1);renderItems();});
+  };
+  renderItems();
+  $('#e_add').onclick=()=>{addLR($('#e_lr').value);$('#e_lr').value='';$('#e_lr').focus();};
+  $('#e_lr').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();addLR($('#e_lr').value);$('#e_lr').value='';}});
+  $('#e_paste').onclick=()=>{$('#e_pastewrap').classList.toggle('hide');$('#e_pastebox').focus();};
+  $('#e_pastecancel').onclick=()=>{$('#e_pastewrap').classList.add('hide');$('#e_pastebox').value='';};
+  $('#e_pasteadd').onclick=()=>{const list=[...new Set($('#e_pastebox').value.split(/[\s,;]+/).map(s=>s.trim()).filter(Boolean))];let a=0;for(const lr of list){if(!ENTRY.includes(lr)&&!podByLR(lr)){ENTRY.push(lr);a++;}}renderItems();$('#e_pastewrap').classList.add('hide');$('#e_pastebox').value='';toast('Added '+a+' LR(s)');};
+  $('#e_save').onclick=()=>{
+    const docket=$('#e_docket').value.trim(); if(!docket){toast('Docket No is required',true);return;}
+    if(!ENTRY.length){toast('Add at least one LR',true);return;}
+    const date=$('#e_date').value,from=$('#e_from').value.trim(),courier=$('#e_courier').value.trim(),at=new Date().toISOString();
+    for(const lr of ENTRY) DB.pods.push({id:++DB.seq,lr_no:lr,docket_no:docket,collection_date:date,received_from:from,courier:courier,status:'pending',recd_via:null,created_at:at,done_at:null});
+    save(); toast('Saved '+ENTRY.length+' POD(s)'); go('pending','pending');
+  };
+}
+
+/* ============ upload trips (Excel) ============ */
+function viewUpload(){
+  $('#view').innerHTML=`
+   <div class="panel"><div class="panel-h"><h3>Upload Trips / Digitify Excel</h3></div><div class="pad">
+     <p class="muted" style="margin-top:0">Upload the Digitify export (<b>.xlsx</b> or <b>.csv</b>). It loads the trips and, for any LR shown <b>“POD Received”</b> (or with an Acknowledgement No), moves your matching <b>pending</b> POD to <b>Received</b>.</p>
+     <div class="dz" id="dz">📤 Click to choose a file, or drag it here<br><span class="muted" style="font-size:12px">Columns used: “LR No”, “Trip Status”, “Acknowledgement No”, “Truck No”, “Customer”</span></div>
+     <input type="file" id="file" accept=".xlsx,.xls,.csv" class="hide">
+     <div id="up_result" style="margin-top:14px"></div>
+   </div></div>`;
+  const dz=$('#dz'),fi=$('#file');
+  dz.onclick=()=>fi.click();
+  dz.ondragover=e=>{e.preventDefault();dz.classList.add('drag');};
+  dz.ondragleave=()=>dz.classList.remove('drag');
+  dz.ondrop=e=>{e.preventDefault();dz.classList.remove('drag');if(e.dataTransfer.files[0])handleFile(e.dataTransfer.files[0]);};
+  fi.onchange=()=>{if(fi.files[0])handleFile(fi.files[0]);};
+}
+const nh=h=>String(h||'').trim().toLowerCase();
+function rowsFromCSV(text){ return text.split(/\r?\n/).filter(l=>l.trim()!=='').map(l=>{const out=[];let cur='',q=false;for(let i=0;i<l.length;i++){const ch=l[i];if(q){if(ch==='"'){if(l[i+1]==='"'){cur+='"';i++;}else q=false;}else cur+=ch;}else{if(ch===','){out.push(cur);cur='';}else if(ch==='"')q=true;else cur+=ch;}}out.push(cur);return out;}); }
+function handleFile(file){
+  const name=file.name.toLowerCase(),reader=new FileReader();
+  reader.onload=e=>{ let rows=[];
+    try{ if(name.endsWith('.csv'))rows=rowsFromCSV(e.target.result);
+      else{ if(typeof XLSX==='undefined'){$('#up_result').innerHTML='<div class="empty" style="color:var(--danger)">Could not read .xlsx offline. Save the file as CSV and upload that.</div>';toast('Excel reader not loaded — use CSV',true);return;}
+        const wb=XLSX.read(e.target.result,{type:'array'}),ws=wb.Sheets[wb.SheetNames[0]];rows=XLSX.utils.sheet_to_json(ws,{header:1,defval:''}); } }
+    catch(err){toast('Could not read the file: '+err.message,true);return;}
+    applyRows(rows);
+  };
+  if(name.endsWith('.csv'))reader.readAsText(file); else reader.readAsArrayBuffer(file);
+}
+function applyRows(rows){
+  if(!rows.length){toast('The file looks empty',true);return;}
+  const head=rows[0].map(nh);
+  const col=(...names)=>head.findIndex(h=>names.some(n=>h===n||h.includes(n)));
+  const iLR=col('lr no','lr_no','lrno'),iStatus=col('trip status','pod status','status'),iAck=col('acknowledgement no','ack no'),iTruck=col('truck no','truck'),iCust=col('customer'),iSrc=col('source'),iDst=col('destination');
+  if(iLR<0){$('#up_result').innerHTML='<div class="empty" style="color:var(--danger)">No “LR No” column found.</div>';toast('No “LR No” column',true);return;}
+  let newT=0,updT=0,moved=0; const at=new Date().toISOString();
+  for(let r=1;r<rows.length;r++){
+    const row=rows[r],lr=String(row[iLR]||'').trim(); if(!lr)continue;
+    const rec={lr_no:lr,trip_status:iStatus>=0?String(row[iStatus]||'').trim():'',ack_no:iAck>=0?String(row[iAck]||'').trim():'',truck_no:iTruck>=0?String(row[iTruck]||'').trim():'',customer:iCust>=0?String(row[iCust]||'').trim():'',source:iSrc>=0?String(row[iSrc]||'').trim():'',destination:iDst>=0?String(row[iDst]||'').trim():''};
+    const ex=DB.trips.find(t=>t.lr_no===lr); if(ex){Object.assign(ex,rec);updT++;} else {DB.trips.push(rec);newT++;}
+  }
+  for(const p of DB.pods){ if(p.status==='pending'){ const t=tripByLR(p.lr_no); if(t&&tripDone(t)){p.status='received';p.recd_via='excel';p.done_at=at;moved++;} } }
+  save();
+  $('#up_result').innerHTML=`<div class="panel" style="margin-top:0"><div class="pad"><b style="color:var(--ok)">✓ File processed.</b>
+    <div style="margin-top:6px">Trips added: <b>${newT}</b> · updated: <b>${updT}</b> · Pending PODs moved to Received: <b>${moved}</b></div>
+    <div style="margin-top:10px"><button class="btn sm" id="up_go">View dashboard</button></div></div></div>`;
+  $('#up_go').onclick=()=>go('dash');
+  toast(moved?`${moved} POD(s) moved to Received`:'Trips loaded');
+}
+
+/* ============ generic POD table ============ */
+function podTable(rows,opts){
+  opts=opts||{};
+  const sel=opts.select?1:0, act=opts.actions?1:0;
+  let h='<div class="twrap"><table><thead><tr>'+(sel?'<th style="width:28px"><input type="checkbox" id="selall" title="Select all"></th>':'')+'<th>#</th><th>LR No</th><th>Truck</th><th>Customer</th><th>Docket</th><th>Recd From</th><th>Courier</th><th>Coll. Date</th><th>Status</th>'+(act?'<th></th>':'')+'</tr></thead><tbody>';
+  if(!rows.length)h+=`<tr><td colspan="${9+sel+act}" class="empty">No PODs</td></tr>`;
+  rows.forEach((p,i)=>{ const t=tripByLR(p.lr_no)||{}; const d=pendDays(p);
+    h+=`<tr>${sel?`<td><input type="checkbox" data-sel="${p.id}"></td>`:''}<td class="muted">${i+1}</td><td><b>${esc(p.lr_no)}</b>${!tripByLR(p.lr_no)?' <span class="badge b-none">new</span>':''}</td><td>${esc(t.truck_no||'')}</td><td>${esc(t.customer||'')}</td><td>${esc(p.docket_no)}</td><td>${esc(p.received_from||'')}</td><td>${esc(p.courier||'')}</td><td>${fmtD(p.collection_date)}</td><td>${statusBadge(p.status)}${d>=2?`<div style="color:var(--danger);font-weight:700;font-size:11px;margin-top:2px">⚠ ${d}d pending</div>`:''}</td>`;
+    if(opts.actions){h+='<td style="white-space:nowrap">';if(p.status==='pending')h+=`<button class="btn ok sm" data-verify="${p.id}">✓ Verify</button> `;if(p.status!=='pending')h+=`<button class="btn sec sm" data-undo="${p.id}">Undo</button> `;h+=`<button class="btn danger sm" data-del="${p.id}">Delete</button></td>`;}
+    h+='</tr>'; });
+  h+='</tbody></table></div>'; return h;
+}
+function statusBadge(s){ return s==='received'?'<span class="badge b-received">received</span>':s==='verified'?'<span class="badge b-verified">verified</span>':'<span class="badge b-pending">pending</span>'; }
+function wirePodActions(box,after){
+  const selall=box.querySelector('#selall'); if(selall)selall.onclick=()=>box.querySelectorAll('[data-sel]').forEach(c=>{c.checked=selall.checked;});
+  box.querySelectorAll('[data-verify]').forEach(b=>b.onclick=()=>{const p=DB.pods.find(x=>x.id==b.dataset.verify);if(p){p.status='verified';p.recd_via='person';p.done_at=new Date().toISOString();save();toast('Marked verified');after();}});
+  box.querySelectorAll('[data-undo]').forEach(b=>b.onclick=()=>{const p=DB.pods.find(x=>x.id==b.dataset.undo);if(p){p.status='pending';p.recd_via=null;p.done_at=null;save();toast('Back to pending');after();}});
+  box.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{if(confirm('Delete this POD?')){DB.pods=DB.pods.filter(x=>x.id!=b.dataset.del);save();toast('Deleted');after();}});
+}
+function podListView(title,filterFn,defFilter){
+  $('#view').innerHTML=`<div class="panel"><div class="panel-h"><h3>${title}</h3>
+    <div class="toolbar"><input id="l_q" placeholder="Search LR / docket / courier…" style="min-width:220px"><button class="btn sec sm" id="l_xls">⬇ Excel</button></div></div>
+    <div id="l_body" class="pad" style="padding-top:0"></div></div>`;
+  const render=()=>{ const q=$('#l_q').value.trim().toLowerCase();
+    let rows=DB.pods.filter(filterFn).sort((a,b)=>b.id-a.id);
+    if(q)rows=rows.filter(p=>{const t=tripByLR(p.lr_no)||{};return (p.lr_no+' '+p.docket_no+' '+(p.courier||'')+' '+(p.received_from||'')+' '+(t.customer||'')+' '+(t.truck_no||'')).toLowerCase().includes(q);});
+    $('#l_body').innerHTML=podTable(rows,{actions:true}); wirePodActions($('#l_body'),render);
+  };
+  $('#l_q').addEventListener('input',render); $('#l_xls').onclick=exportPodsCSV; render();
+}
+function verifyMany(ids){ const at=new Date().toISOString(); let n=0; for(const id of ids){ const p=DB.pods.find(x=>x.id===id); if(p&&p.status==='pending'){p.status='verified';p.recd_via='person';p.done_at=at;n++;} } save(); toast('Verified '+n+' POD(s)'); }
+function viewPending(){
+  $('#view').innerHTML=`<div class="panel"><div class="panel-h"><h3>🟡 Pending PODs</h3>
+    <div class="toolbar"><input id="l_q" placeholder="Search LR / docket / courier…" style="min-width:220px">
+      <button class="btn ok sm" id="l_vsel">✓ Verify selected</button>
+      <button class="btn ok sm" id="l_vall">✓ Verify all pending</button>
+      <button class="btn sec sm" id="l_xls">⬇ Excel</button></div></div>
+    <div id="l_body" class="pad" style="padding-top:0"></div></div>`;
+  const render=()=>{ const q=$('#l_q').value.trim().toLowerCase();
+    let rows=DB.pods.filter(p=>p.status==='pending').sort((a,b)=>pendDays(b)-pendDays(a)||b.id-a.id);
+    if(q)rows=rows.filter(p=>{const t=tripByLR(p.lr_no)||{};return (p.lr_no+' '+p.docket_no+' '+(p.courier||'')+' '+(p.received_from||'')+' '+(t.customer||'')+' '+(t.truck_no||'')).toLowerCase().includes(q);});
+    $('#l_body').innerHTML=podTable(rows,{actions:true,select:true}); wirePodActions($('#l_body'),render);
+  };
+  $('#l_q').addEventListener('input',render);
+  $('#l_vsel').onclick=()=>{const ids=[...$('#l_body').querySelectorAll('[data-sel]:checked')].map(c=>+c.dataset.sel);if(!ids.length){toast('Tick some PODs first, or use “Verify all pending”.',true);return;}verifyMany(ids);render();};
+  $('#l_vall').onclick=()=>{const ids=DB.pods.filter(p=>p.status==='pending').map(p=>p.id);if(!ids.length){toast('Nothing pending');return;}if(!confirm('Verify all '+ids.length+' pending POD(s)?'))return;verifyMany(ids);render();};
+  $('#l_xls').onclick=exportPodsCSV; render();
+}
+function viewApproved(){ podListView('🟢 Approved PODs (Verified + Received)',p=>p.status!=='pending'); }
+
+/* ============ trips ============ */
+function viewTrips(){
+  $('#view').innerHTML=`<div class="panel"><div class="panel-h"><h3>🚚 Trips (from Excel)</h3>
+    <div class="toolbar"><input id="t_q" placeholder="Search LR / truck / customer…" style="min-width:220px">
+      <select id="t_pod"><option value="">POD: all</option><option value="none">Needs POD</option><option value="collected">Collected</option><option value="received">Received</option><option value="digitify">Done in Digitify</option></select>
+      <button class="btn sec sm" id="t_xls">⬇ Excel</button></div></div>
+    <div id="t_body" class="pad" style="padding-top:0"></div></div>`;
+  const render=()=>{ const q=$('#t_q').value.trim().toLowerCase(),pf=$('#t_pod').value;
+    let rows=DB.trips.slice();
+    if(q)rows=rows.filter(t=>(t.lr_no+' '+(t.truck_no||'')+' '+(t.customer||'')+' '+(t.destination||'')).toLowerCase().includes(q));
+    if(pf)rows=rows.filter(t=>{const p=podByLR(t.lr_no);if(pf==='none')return !p&&!tripDone(t);if(pf==='collected')return p&&p.status==='pending';if(pf==='received')return p&&p.status!=='pending';if(pf==='digitify')return tripDone(t);return true;});
+    let h='<div class="twrap"><table><thead><tr><th>#</th><th>LR No</th><th>Truck</th><th>Customer</th><th>Route</th><th>Trip Status</th><th>POD</th></tr></thead><tbody>';
+    if(!rows.length)h+='<tr><td colspan="7" class="empty">No trips — upload the Excel first</td></tr>';
+    rows.forEach((t,i)=>{const p=podByLR(t.lr_no);const pod=p?statusBadge(p.status):(tripDone(t)?'<span class="badge b-received">done in Digitify</span>':'<span class="badge b-none">no POD</span>');
+      h+=`<tr><td class="muted">${i+1}</td><td><b>${esc(t.lr_no)}</b></td><td>${esc(t.truck_no||'')}</td><td>${esc(t.customer||'')}</td><td>${esc(t.source||'')}${t.destination?' → '+esc(t.destination):''}</td><td>${esc(t.trip_status||'')}</td><td>${pod}</td></tr>`;});
+    h+='</tbody></table></div>'; $('#t_body').innerHTML=h;
+  };
+  $('#t_q').addEventListener('input',render); $('#t_pod').addEventListener('change',render);
+  $('#t_xls').onclick=()=>{ const hdr=['LR No','Truck','Customer','Source','Destination','Trip Status','Ack No'];const lines=[hdr.join(',')];for(const t of DB.trips)lines.push([t.lr_no,t.truck_no,t.customer,t.source,t.destination,t.trip_status,t.ack_no].map(csvCell).join(','));downloadCSV('POD_trips_'+todayISO()+'.csv',lines.join('\r\n'));};
+  render();
+}
+
+/* ============ dockets ============ */
+function viewDockets(){
+  $('#view').innerHTML=`<div class="panel"><div class="panel-h"><h3>📁 Dockets</h3>
+    <div class="toolbar"><input id="k_q" placeholder="Search docket / courier / received from…" style="min-width:240px"><button class="btn sec sm" id="k_xls">⬇ Excel</button></div></div>
+    <div id="k_body" class="pad" style="padding-top:0"></div></div>`;
+  const render=()=>{ const q=$('#k_q').value.trim().toLowerCase();
+    const map={};
+    for(const p of DB.pods){ const k=p.docket_no; (map[k]=map[k]||{docket_no:k,received_from:p.received_from,courier:p.courier,collection_date:p.collection_date,pods:[]}).pods.push(p); }
+    let list=Object.values(map).sort((a,b)=>(b.collection_date||'').localeCompare(a.collection_date||''));
+    if(q)list=list.filter(d=>(d.docket_no+' '+(d.courier||'')+' '+(d.received_from||'')).toLowerCase().includes(q));
+    let h='<div class="twrap"><table><thead><tr><th>#</th><th>Docket</th><th>Coll. Date</th><th>Received From</th><th>Courier</th><th class="right">LRs</th><th class="right">Received</th><th></th></tr></thead><tbody>';
+    if(!list.length)h+='<tr><td colspan="8" class="empty">No dockets yet</td></tr>';
+    list.forEach((d,i)=>{const recd=d.pods.filter(p=>p.status!=='pending').length;
+      h+=`<tr><td class="muted">${i+1}</td><td><b>${esc(d.docket_no)}</b></td><td>${fmtD(d.collection_date)}</td><td>${esc(d.received_from||'')}</td><td>${esc(d.courier||'')}</td><td class="right"><b>${d.pods.length}</b></td><td class="right">${recd}</td><td><button class="btn sec sm" data-exp="${esc(d.docket_no)}">▸ LRs</button> <button class="btn danger sm" data-delk="${esc(d.docket_no)}">Delete</button></td></tr>`;
+      h+=`<tr class="hide" data-detail="${esc(d.docket_no)}"><td colspan="8" style="background:#fafbfd"><div style="padding:6px 4px"><b>LRs:</b> ${d.pods.map(p=>esc(p.lr_no)+' '+statusBadge(p.status)).join(' &nbsp; ')}</div></td></tr>`;});
+    h+='</tbody></table></div>'; $('#k_body').innerHTML=h;
+    $('#k_body').querySelectorAll('[data-exp]').forEach(b=>b.onclick=()=>{const row=$('#k_body').querySelector('[data-detail="'+b.dataset.exp.replace(/"/g,'\\"')+'"]');if(row)row.classList.toggle('hide');});
+    $('#k_body').querySelectorAll('[data-delk]').forEach(b=>b.onclick=()=>{const dk=b.dataset.delk;if(confirm('Delete docket "'+dk+'" and all its PODs?')){DB.pods=DB.pods.filter(p=>p.docket_no!==dk);save();toast('Docket deleted');render();}});
+  };
+  $('#k_q').addEventListener('input',render); $('#k_xls').onclick=exportPodsCSV; render();
+}
+
+/* ============ backup (export/import) ============ */
+function viewBackup(){
+  const c=counts();
+  $('#view').innerHTML=`<div class="panel"><div class="panel-h"><h3>💾 Backup & Data</h3></div><div class="pad">
+    <p class="muted" style="margin-top:0">Your data lives in this browser only. Export a backup file regularly and keep it safe (pen-drive / OneDrive). You can re-import it here or on another PC.</p>
+    <div class="cards" style="margin:0 0 16px">
+      <div class="stat g-blue" style="cursor:default"><div class="n">${c.collect}</div><div class="l">PODs stored</div></div>
+      <div class="stat g-teal" style="cursor:default"><div class="n">${c.totalTrips}</div><div class="l">Trips stored</div></div>
+    </div>
+    <div class="toolbar">
+      <button class="btn" id="b_export">⬇ Export backup (.json)</button>
+      <button class="btn sec" id="b_csv">⬇ Export PODs (Excel/CSV)</button>
+      <button class="btn sec" id="b_import">⬆ Import backup (.json)</button>
+      <input type="file" id="b_file" accept=".json" class="hide">
+    </div>
+  </div></div>`;
+  $('#b_export').onclick=()=>downloadBlob('POD_backup_'+todayISO()+'.json',JSON.stringify(DB),'application/json');
+  $('#b_csv').onclick=exportPodsCSV;
+  $('#b_import').onclick=()=>$('#b_file').click();
+  $('#b_file').onchange=e=>{const f=e.target.files[0];if(!f)return;const rd=new FileReader();rd.onload=ev=>{try{const d=JSON.parse(ev.target.result);if(!d.pods)throw new Error('not a POD backup');if(!confirm('Replace all current data with this backup?'))return;DB={pods:d.pods||[],trips:d.trips||[],seq:d.seq||0};save();toast('Backup imported');go('dash');}catch(err){toast('Invalid backup file: '+err.message,true);}};rd.readAsText(f);};
+}
+
+/* ============ export / download ============ */
+const csvCell=v=>{v=String(v==null?'':v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v;};
+function downloadBlob(name,content,type){const b=new Blob([type==='application/json'?content:"﻿"+content],{type:(type||'text/csv')+';charset=utf-8'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}
+function downloadCSV(name,content){downloadBlob(name,content,'text/csv');}
+function exportPodsCSV(){
+  const hdr=['LR No','Truck','Customer','Docket','Received From','Courier','Collection Date','Status','Done Via','Done At'];
+  const lines=[hdr.join(',')];
+  for(const p of [...DB.pods].sort((a,b)=>a.id-b.id)){const t=tripByLR(p.lr_no)||{};lines.push([p.lr_no,t.truck_no,t.customer,p.docket_no,p.received_from,p.courier,p.collection_date,p.status,p.recd_via||'',p.done_at||''].map(csvCell).join(','));}
+  downloadCSV('POD_export_'+todayISO()+'.csv',lines.join('\r\n')); toast('Downloaded '+DB.pods.length+' POD(s)');
+}
+
+/* ============ clear data ============ */
+$('#btnClear').onclick=()=>{
+  if(prompt('Clear the uploaded Excel/trips data? Excel-received PODs go back to pending; your entered PODs are kept. Type CLEAR to confirm:')!=='CLEAR'){toast('Cancelled');return;}
+  let rev=0; for(const p of DB.pods){ if(p.status==='received'&&p.recd_via==='excel'){p.status='pending';p.recd_via=null;p.done_at=null;rev++;} }
+  DB.trips=[]; save(); toast('Excel data cleared'+(rev?` · ${rev} POD(s) back to pending`:'')); go('dash');
+};
+
+/* ============ login (basic gate — asks each time the file is opened) ============ */
+function creds(){ try{ return JSON.parse(localStorage.getItem('pt_creds'))||{u:'admin',p:'admin'}; }catch{ return {u:'admin',p:'admin'}; } }
+function authed(){ return sessionStorage.getItem('pt_auth')==='1'; }
+function showLogin(){ $('#login').classList.remove('hide'); $('#app').classList.add('hide'); setTimeout(()=>$('#lu').focus(),50); }
+function showApp(){ $('#login').classList.add('hide'); $('#app').classList.remove('hide'); renderNav(); route(); }
+function doLogin(){ const c=creds(); if($('#lu').value.trim()===c.u && $('#lp').value===c.p){ sessionStorage.setItem('pt_auth','1'); $('#lp').value=''; $('#lerr').textContent=''; showApp(); } else { $('#lerr').textContent='Invalid username or password'; } }
+$('#lbtn').onclick=doLogin;
+$('#lu').addEventListener('keydown',e=>{ if(e.key==='Enter')$('#lp').focus(); });
+$('#lp').addEventListener('keydown',e=>{ if(e.key==='Enter')doLogin(); });
+$('#btnLogout').onclick=()=>{ sessionStorage.removeItem('pt_auth'); showLogin(); };
+$('#btnPw').onclick=()=>{ const c=creds(); const u=(prompt('New username:',c.u)||'').trim(); if(!u)return; const p=prompt('New password:',''); if(p==null||p==='')return; localStorage.setItem('pt_creds',JSON.stringify({u:u,p:p})); toast('Login updated — used next time you sign in'); };
+
+/* ============ boot ============ */
+if(authed()) showApp(); else showLogin();
+</script>
+</body>
+</html>
